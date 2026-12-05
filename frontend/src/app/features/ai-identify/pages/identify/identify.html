@@ -1,21 +1,246 @@
+
 <main class="identify-page">
-  <header><p class="eyebrow">CARD BACK · AI TOOL</p><h1>Identify a figure</h1><p>Upload a clear photo to get possible catalogue matches. Suggestions are not confirmed records.</p></header>
+  <header>
+    <p class="eyebrow">CARDBACK · AI TOOL</p>
+    <h1>Identify a figure</h1>
+    <p>
+      Take or upload a photo to identify a Star Wars action figure
+      and its possible product release.
+    </p>
+  </header>
+
   <section class="identify-panel">
-    <label class="drop-zone" for="figure-image">
-      @if (previewUrl()) { <img [src]="previewUrl()" alt="Selected figure preview"> } @else { <span class="upload-icon">＋</span><strong>Choose an image</strong><span>JPG, PNG or WebP · up to 5 MB</span> }
-      <input id="figure-image" type="file" accept="image/jpeg,image/png,image/webp" (change)="selectFile($event)">
-    </label>
-    <div class="actions">
-      <button type="button" class="primary" [disabled]="!file() || loading()" (click)="identify()">{{ loading() ? 'Identifying…' : 'Identify figure' }}</button>
-      @if (file()) { <button type="button" class="secondary" [disabled]="loading()" (click)="clear()">Choose another image</button> }
-    </div>
-    @if (error()) { <p class="message error" role="alert">{{ error() }}</p> }
-    @if (disclaimer()) { <p class="message note">{{ disclaimer() }}</p> }
+
+    <!-- Camera -->
+    @if (cameraActive()) {
+      <div class="camera-section">
+        <div class="camera-preview">
+          <video
+            #cameraVideo
+            autoplay
+            playsinline
+            muted
+            aria-label="Live camera preview"
+          ></video>
+        </div>
+
+        <p class="camera-hint">
+          Position the figure clearly within the frame.
+        </p>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="primary"
+            [disabled]="capturing()"
+            (click)="capturePhoto()"
+          >
+            {{ capturing() ? 'Capturing…' : 'Capture photo' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondary"
+            (click)="closeCamera()"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Selected image -->
+    @else if (previewUrl()) {
+      <div class="selected-image">
+        <img
+          [src]="previewUrl()"
+          alt="Selected action figure"
+        >
+      </div>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="primary"
+          [disabled]="loading()"
+          (click)="identify()"
+        >
+          {{ loading() ? 'Identifying…' : 'Identify figure' }}
+        </button>
+
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="loading()"
+          (click)="openCamera()"
+        >
+          Take another photo
+        </button>
+
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="loading()"
+          (click)="openFilePicker()"
+        >
+          Upload another image
+        </button>
+      </div>
+    }
+
+    <!-- Initial image selection -->
+    @else {
+      <div class="input-options">
+        <button
+          type="button"
+          class="input-option camera-option"
+          [disabled]="cameraStarting()"
+          (click)="openCamera()"
+        >
+          <span class="option-icon">◎</span>
+          <strong>Take a photo</strong>
+          <span>Use your device camera</span>
+        </button>
+
+        <button
+          type="button"
+          class="input-option upload-option"
+          (click)="openFilePicker()"
+        >
+          <span class="option-icon">＋</span>
+          <strong>Upload an image</strong>
+          <span>Choose a photo from your device</span>
+        </button>
+      </div>
+
+      @if (cameraStarting()) {
+        <p class="loading-message" role="status">
+          Opening camera…
+        </p>
+      }
+
+      <p class="file-hint">
+        JPG, PNG or WebP · up to 5 MB
+      </p>
+    }
+
+    <input
+      #fileInput
+      id="figure-image"
+      class="file-input"
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      (change)="selectFile($event)"
+    >
+
+    @if (cameraError()) {
+      <p class="message error" role="alert">
+        {{ cameraError() }}
+      </p>
+    }
+
+    @if (error()) {
+      <p class="message error" role="alert">
+        {{ error() }}
+      </p>
+    }
+
+    @if (loading()) {
+      <p class="loading-message" role="status">
+        Analysing the figure and its visual details…
+      </p>
+    }
+
+    @if (disclaimer()) {
+      <p class="message note">
+        {{ disclaimer() }}
+      </p>
+    }
   </section>
+
   @if (matches().length) {
-    <section class="matches"><h2>Possible matches</h2>
+    <section class="matches">
+      <h2>Possible matches</h2>
+
       @for (match of matches(); track $index) {
-        <article class="match"><div><h3>{{ match.figureName }}</h3><p>{{ match.characterName }} · {{ match.lineName }}</p><small>{{ match.manufacturer }}@if (match.approximateYear) { · around {{ match.approximateYear }} }</small></div><span class="confidence">{{ (match.confidence * 100) | number:'1.0-0' }}%<small>confidence</small></span><p class="reasoning">{{ match.reasoning }}</p></article>
+        <article class="match">
+
+          <div class="match-heading">
+            <div>
+              <h3>{{ match.figureName || 'Figure not identified' }}</h3>
+
+              @if (match.characterName) {
+                <p>{{ match.characterName }}</p>
+              }
+
+              @if (match.lineName || match.manufacturer) {
+                <small>
+                  {{ match.lineName || 'Unknown line' }}
+                  @if (match.manufacturer) {
+                    · {{ match.manufacturer }}
+                  }
+                </small>
+              }
+            </div>
+
+            <span class="confidence">
+              {{ match.confidence | number:'1.0-0' }}%
+              <small>confidence</small>
+            </span>
+          </div>
+
+          <dl class="identification-details">
+            @if (match.franchiseName) {
+              <div>
+                <dt>Franchise</dt>
+                <dd>{{ match.franchiseName }}</dd>
+              </div>
+            }
+
+            @if (match.variantDescription) {
+              <div>
+                <dt>Variant</dt>
+                <dd>{{ match.variantDescription }}</dd>
+              </div>
+            }
+
+            @if (match.productReleaseName) {
+              <div>
+                <dt>Product release</dt>
+                <dd>{{ match.productReleaseName }}</dd>
+              </div>
+            }
+
+            @if (match.packagingType) {
+              <div>
+                <dt>Packaging</dt>
+                <dd>{{ match.packagingType }}</dd>
+              </div>
+            }
+
+            @if (match.approximateYear) {
+              <div>
+                <dt>Approximate year</dt>
+                <dd>{{ match.approximateYear }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (match.visualEvidence.length) {
+            <div class="visual-evidence">
+              <h4>Visual evidence</h4>
+              <ul>
+                @for (evidence of match.visualEvidence; track $index) {
+                  <li>{{ evidence }}</li>
+                }
+              </ul>
+            </div>
+          }
+
+          @if (match.reasoning) {
+            <p class="reasoning">{{ match.reasoning }}</p>
+          }
+        </article>
       }
     </section>
   }

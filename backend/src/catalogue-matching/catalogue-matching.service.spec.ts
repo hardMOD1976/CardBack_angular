@@ -78,6 +78,32 @@ describe('CatalogueMatchingService', () => {
     );
   });
 
+
+  it('keeps duplicate exact candidates ambiguous instead of confirming ownership', async () => {
+    prisma.productRelease.findMany.mockResolvedValue([
+      candidate,
+      { ...candidate, id: 'release-2' },
+    ]);
+    prisma.ownedFigure.findMany.mockResolvedValue([
+      { productReleaseId: 'release-1' },
+    ]);
+
+    const response = await service.match('user-1', [{
+      manufacturer: 'Hasbro',
+      franchiseName: 'Star Wars',
+      lineName: 'The 30th Anniversary Collection',
+      characterName: 'Boba Fett',
+      figureName: 'Boba Fett (Animated Debut)',
+      variantDescription: 'Animated Debut',
+      productReleaseName: '30-24',
+      packagingType: 'Carded blister',
+      approximateYear: 2007,
+    }]);
+
+    expect(response.results[0].status).toBe('possible');
+    expect(response.results[0].candidates.every((item) => !item.exactMatch)).toBe(true);
+  });
+
   it('does not declare an exact match when the Product Release name differs', async () => {
     const response = await service.match('user-1', [{
       manufacturer: 'Hasbro',

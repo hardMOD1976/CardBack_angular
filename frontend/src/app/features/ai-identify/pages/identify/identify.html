@@ -244,4 +244,89 @@
       }
     </section>
   }
+
+  @if (matching()) {
+    <section class="matches catalogue-matching" aria-live="polite">
+      <h2>Checking your Cardback catalogue…</h2>
+      <p>Comparing the identification with recorded product releases and your collection.</p>
+    </section>
+  }
+
+  @if (matchingError()) {
+    <p class="message error" role="alert">{{ matchingError() }}</p>
+  }
+
+  @if (catalogueResults().length) {
+    <section class="matches catalogue-matching">
+      <h2>Cardback catalogue</h2>
+      <p class="catalogue-intro">
+        These are existing Cardback records. An exact match is required before
+        Cardback can confirm that you already own the identified release.
+      </p>
+
+      @for (result of catalogueResults(); track $index) {
+        <article class="match catalogue-result">
+          <div class="match-heading">
+            <div>
+              <h3>
+                @if (result.status === 'exact') {
+                  Exact catalogue match
+                } @else if (result.status === 'possible') {
+                  Possible catalogue matches
+                } @else {
+                  No catalogue match found
+                }
+              </h3>
+              <p>{{ result.identification.figureName || result.identification.characterName || 'Unidentified figure' }}</p>
+            </div>
+          </div>
+
+          @if (result.candidates.length) {
+            @for (candidate of result.candidates; track candidate.id) {
+              <div class="catalogue-candidate">
+                <div>
+                  <h4>{{ candidate.name }}</h4>
+                  <p>
+                    {{ candidate.variant.figure.name }}
+                    · {{ candidate.variant.figure.character.name }}
+                  </p>
+                  <small>
+                    {{ candidate.variant.figure.line.name }}
+                    · {{ candidate.variant.figure.line.manufacturer.name }}
+                    @if (candidate.releaseYear) {
+                      · {{ candidate.releaseYear }}
+                    }
+                  </small>
+                  @if (candidate.packagingType) {
+                    <small>{{ candidate.packagingType }}</small>
+                  }
+                </div>
+
+                <div class="candidate-status">
+                  @if (candidate.exactMatch) {
+                    <strong class="exact-label">Exact match</strong>
+                  } @else {
+                    <strong class="possible-label">Possible match</strong>
+                  }
+
+                  @if (candidate.owned) {
+                    <span class="owned-label">In your collection</span>
+                  } @else if (candidate.exactMatch) {
+                    <span class="missing-label">Not in your collection</span>
+                  }
+
+                  <a [routerLink]="['/product-releases', candidate.id]">
+                    View release
+                  </a>
+                </div>
+              </div>
+            }
+          } @else {
+            <p>No related active Product Release records were found in Cardback.</p>
+          }
+        </article>
+      }
+    </section>
+  }
+
 </main>

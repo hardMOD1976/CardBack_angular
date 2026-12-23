@@ -280,6 +280,8 @@
                   Exact catalogue match
                 } @else if (result.status === 'possible') {
                   Possible catalogue matches
+                } @else if (result.status === 'partial') {
+                  Figure found, Product Release missing
                 } @else {
                   No catalogue match found
                 }
@@ -328,8 +330,50 @@
                 </div>
               </div>
             }
+          } @else if (result.figureCandidates.length) {
+            <p>
+              Cardback contains a related figure, but no Product Release candidate
+              was found. Review the existing figure and its variants before adding
+              a missing commercial release.
+            </p>
+
+            @for (figure of result.figureCandidates; track figure.id) {
+              <div class="catalogue-candidate">
+                <div>
+                  <h4>{{ figure.name }}</h4>
+                  <p>
+                    {{ figure.character.name }}
+                    · {{ figure.line.name }}
+                  </p>
+                  <small>
+                    {{ figure.line.manufacturer.name }}
+                    · {{ figure.character.franchise.name }}
+                  </small>
+
+                  @if (figure.variants.length) {
+                    <ul class="variant-candidate-list">
+                      @for (variant of figure.variants; track variant.id) {
+                        <li>
+                          <a [routerLink]="['/variants', variant.id]">
+                            {{ variant.name || variant.description || 'Unnamed variant' }}
+                          </a>
+                          · {{ variant.productReleases.length }} Product Release(s)
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <small>No active variants recorded.</small>
+                  }
+                </div>
+
+                <div class="candidate-status">
+                  <strong class="possible-label">Partial catalogue match</strong>
+                  <a [routerLink]="['/figures', figure.id]">View figure</a>
+                </div>
+              </div>
+            }
           } @else {
-            <p>No related active Product Release records were found in Cardback.</p>
+            <p>No related active figure or Product Release records were found in Cardback.</p>
           }
         </article>
       }

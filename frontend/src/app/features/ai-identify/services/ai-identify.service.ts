@@ -31,6 +31,77 @@ export interface FigureIdentificationMatch {
   reasoning: string;
 }
 
+export interface CatalogueCandidate {
+  id: string;
+  name: string;
+  packagingType: string | null;
+  region: string | null;
+  language: string | null;
+  retailer: string | null;
+  releaseYear: number | null;
+  barcode: string | null;
+  imageUrl: string | null;
+  owned: boolean;
+  exactMatch: boolean;
+  matchedAttributes: string[];
+  variant: {
+    id: string;
+    name: string | null;
+    figure: {
+      id: string;
+      name: string;
+      code: string | null;
+      imageUrl: string | null;
+      character: {
+        id: string;
+        name: string;
+        franchise: { id: string; name: string };
+      };
+      line: {
+        id: string;
+        name: string;
+        manufacturer: { id: string; name: string };
+        franchise: { id: string; name: string };
+      };
+    };
+  };
+}
+
+export interface CatalogueFigureCandidate {
+  id: string;
+  name: string;
+  code: string | null;
+  imageUrl: string | null;
+  character: {
+    id: string;
+    name: string;
+    franchise: { id: string; name: string };
+  };
+  line: {
+    id: string;
+    name: string;
+    manufacturer: { id: string; name: string };
+    franchise: { id: string; name: string };
+  };
+  variants: Array<{
+    id: string;
+    name: string | null;
+    description: string | null;
+    productReleases: Array<{ id: string; name: string }>;
+  }>;
+}
+
+export interface CatalogueMatchResult {
+  identification: FigureIdentificationMatch;
+  status: 'exact' | 'possible' | 'partial' | 'no-match';
+  candidates: CatalogueCandidate[];
+  figureCandidates: CatalogueFigureCandidate[];
+}
+
+export interface CatalogueMatchingResponse {
+  results: CatalogueMatchResult[];
+}
+
 export interface FigureIdentificationResponse {
   matches: FigureIdentificationMatch[];
   disclaimer: string;
@@ -49,6 +120,13 @@ export class AiIdentifyService {
         imageBase64,
         mimeType,
       },
+    );
+  }
+
+  matchCatalogue(matches: FigureIdentificationMatch[]) {
+    return this.http.post<CatalogueMatchingResponse>(
+      `${environment.apiUrl}/catalogue-matching`,
+      { matches },
     );
   }
 }

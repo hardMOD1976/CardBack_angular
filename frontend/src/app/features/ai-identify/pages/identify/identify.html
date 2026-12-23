@@ -146,9 +146,16 @@
     }
 
     @if (loading()) {
-      <p class="loading-message" role="status">
-        Analysing the figure and its visual details…
-      </p>
+      <div class="processing-status" role="status">
+        <cb-spinner />
+        <span>
+          @if (matching()) {
+            Checking Cardback catalogue and your collection…
+          } @else {
+            Analysing the figure and its visual details…
+          }
+        </span>
+      </div>
     }
 
     @if (disclaimer()) {
@@ -244,4 +251,135 @@
       }
     </section>
   }
+
+  @if (matching()) {
+    <section class="matches catalogue-matching" aria-live="polite">
+      <h2>Checking your Cardback catalogue…</h2>
+      <p>Comparing the identification with recorded product releases and your collection.</p>
+    </section>
+  }
+
+  @if (matchingError()) {
+    <p class="message error" role="alert">{{ matchingError() }}</p>
+  }
+
+  @if (catalogueResults().length) {
+    <section class="matches catalogue-matching">
+      <h2>Cardback catalogue</h2>
+      <p class="catalogue-intro">
+        These are existing Cardback records. An exact match is required before
+        Cardback can confirm that you already own the identified release.
+      </p>
+
+      @for (result of catalogueResults(); track $index) {
+        <article class="match catalogue-result">
+          <div class="match-heading">
+            <div>
+              <h3>
+                @if (result.status === 'exact') {
+                  Exact catalogue match
+                } @else if (result.status === 'possible') {
+                  Possible catalogue matches
+                } @else if (result.status === 'partial') {
+                  Figure found, Product Release missing
+                } @else {
+                  No catalogue match found
+                }
+              </h3>
+              <p>{{ result.identification.figureName || result.identification.characterName || 'Unidentified figure' }}</p>
+            </div>
+          </div>
+
+          @if (result.candidates.length) {
+            @for (candidate of result.candidates; track candidate.id) {
+              <div class="catalogue-candidate">
+                <div>
+                  <h4>{{ candidate.name }}</h4>
+                  <p>
+                    {{ candidate.variant.figure.name }}
+                    · {{ candidate.variant.figure.character.name }}
+                  </p>
+                  <small>
+                    {{ candidate.variant.figure.line.name }}
+                    · {{ candidate.variant.figure.line.manufacturer.name }}
+                    @if (candidate.releaseYear) {
+                      · {{ candidate.releaseYear }}
+                    }
+                  </small>
+                  @if (candidate.packagingType) {
+                    <small>{{ candidate.packagingType }}</small>
+                  }
+                </div>
+
+                <div class="candidate-status">
+                  @if (candidate.exactMatch) {
+                    <strong class="exact-label">Exact match</strong>
+                  } @else {
+                    <strong class="possible-label">Possible match</strong>
+                  }
+
+                  @if (candidate.exactMatch && candidate.owned) {
+                    <span class="owned-label">Already in your collection</span>
+                  } @else if (candidate.exactMatch) {
+                    <span class="missing-label">Not in your collection</span>
+                  } @else if (candidate.owned) {
+                    <span class="owned-label">This candidate is in your collection</span>
+                  }
+
+                  <a [routerLink]="['/product-releases', candidate.id]">
+                    View release
+                  </a>
+                </div>
+              </div>
+            }
+          } @else if (result.figureCandidates.length) {
+            <p>
+              Cardback contains a related figure, but no Product Release candidate
+              was found. Review the existing figure and its variants before adding
+              a missing commercial release.
+            </p>
+
+            @for (figure of result.figureCandidates; track figure.id) {
+              <div class="catalogue-candidate">
+                <div>
+                  <h4>{{ figure.name }}</h4>
+                  <p>
+                    {{ figure.character.name }}
+                    · {{ figure.line.name }}
+                  </p>
+                  <small>
+                    {{ figure.line.manufacturer.name }}
+                    · {{ figure.character.franchise.name }}
+                  </small>
+
+                  @if (figure.variants.length) {
+                    <ul class="variant-candidate-list">
+                      @for (variant of figure.variants; track variant.id) {
+                        <li>
+                          <a [routerLink]="['/variants', variant.id]">
+                            {{ variant.name || variant.description || 'Unnamed variant' }}
+                          </a>
+                          · {{ variant.productReleases.length }} Product Release(s)
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <small>No active variants recorded.</small>
+                  }
+                </div>
+
+                <div class="candidate-status">
+                  <strong class="possible-label">Partial catalogue match</strong>
+                  <a [routerLink]="['/figures', figure.id]">View figure</a>
+                </div>
+              </div>
+            }
+          } @else {
+            <p>No related active figure or Product Release records were found in Cardback.</p>
+          }
+        </article>
+      }
+    </section>
+  }
+
 </main>

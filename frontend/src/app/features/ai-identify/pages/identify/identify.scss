@@ -442,3 +442,18 @@ button {
     flex: 0 0 24px;
   }
 }
+
+
+.variant-candidate-list {
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--text-secondary, #9eacc4);
+  font-size: 0.8rem;
+  line-height: 1.6;
+
+  a {
+    color: #ffb02e;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}

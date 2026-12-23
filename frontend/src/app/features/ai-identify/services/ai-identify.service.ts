@@ -67,10 +67,35 @@ export interface CatalogueCandidate {
   };
 }
 
+export interface CatalogueFigureCandidate {
+  id: string;
+  name: string;
+  code: string | null;
+  imageUrl: string | null;
+  character: {
+    id: string;
+    name: string;
+    franchise: { id: string; name: string };
+  };
+  line: {
+    id: string;
+    name: string;
+    manufacturer: { id: string; name: string };
+    franchise: { id: string; name: string };
+  };
+  variants: Array<{
+    id: string;
+    name: string | null;
+    description: string | null;
+    productReleases: Array<{ id: string; name: string }>;
+  }>;
+}
+
 export interface CatalogueMatchResult {
   identification: FigureIdentificationMatch;
-  status: 'exact' | 'possible' | 'no-match';
+  status: 'exact' | 'possible' | 'partial' | 'no-match';
   candidates: CatalogueCandidate[];
+  figureCandidates: CatalogueFigureCandidate[];
 }
 
 export interface CatalogueMatchingResponse {

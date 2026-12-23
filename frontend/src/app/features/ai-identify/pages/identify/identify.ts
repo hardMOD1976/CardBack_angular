@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -22,7 +23,7 @@ import {
 @Component({
   selector: 'app-identify',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, Spinner],
   templateUrl: './identify.html',
   styleUrl: './identify.scss',
 })

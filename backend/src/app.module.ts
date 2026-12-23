@@ -23,6 +23,7 @@ import { GlobalSearchModule } from './global-search/global-search.module';
 import { AuthModule } from './auth/auth.module';
 import { WishlistModule } from './wishlist/wishlist.module';
 import { AiModule } from './ai/ai.module';
+import { CatalogueMatchingModule } from './catalogue-matching/catalogue-matching.module';
 
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
@@ -50,6 +51,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
     AuthModule,
     WishlistModule,
     AiModule,
+    CatalogueMatchingModule,
   ],
 
   controllers: [

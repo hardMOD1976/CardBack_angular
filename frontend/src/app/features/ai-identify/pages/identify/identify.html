@@ -318,10 +318,12 @@
                     <strong class="possible-label">Possible match</strong>
                   }
 
-                  @if (candidate.owned) {
-                    <span class="owned-label">In your collection</span>
+                  @if (candidate.exactMatch && candidate.owned) {
+                    <span class="owned-label">Already in your collection</span>
                   } @else if (candidate.exactMatch) {
                     <span class="missing-label">Not in your collection</span>
+                  } @else if (candidate.owned) {
+                    <span class="owned-label">This candidate is in your collection</span>
                   }
 
                   <a [routerLink]="['/product-releases', candidate.id]">

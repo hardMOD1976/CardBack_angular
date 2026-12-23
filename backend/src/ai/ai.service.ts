@@ -4,6 +4,8 @@ import {
   ServiceUnavailableException,
   BadGatewayException,
   BadRequestException,
+  GatewayTimeoutException,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IdentifyFigureDto } from './dto/identify-figure.dto';
@@ -37,6 +39,8 @@ export interface FigureIdentificationMatch {
 
 @Injectable()
 export class AiService {
+  private readonly logger = new Logger(AiService.name);
+
   constructor(private readonly config: ConfigService) {}
 
   async identifyFigure(dto: IdentifyFigureDto) {
@@ -70,6 +74,7 @@ export class AiService {
             'x-goog-api-key': apiKey,
             'Content-Type': 'application/json',
           },
+          signal: AbortSignal.timeout(90_000),
           body: JSON.stringify({
             contents: [
               {
@@ -182,21 +187,64 @@ All confidence values must be between 0 and 100.
           }),
         },
       );
-    } catch {
+    } catch (failure) {
+      const error = failure as Error;
+
+      if (
+        error.name === 'TimeoutError' ||
+        error.name === 'AbortError'
+      ) {
+        this.logger.error(
+          'Gemini API request timed out after 90 seconds.',
+        );
+        throw new GatewayTimeoutException(
+          'The AI identification service took too long to respond. Please try again.',
+        );
+      }
+
+      this.logger.error(
+        `Gemini API request could not be completed: ${error.message}`,
+      );
       throw new BadGatewayException(
         'The AI identification service could not be reached.',
       );
     }
 
     if (!response.ok) {
+      const providerBody = await response.text().catch(() => '');
+      let providerMessage = providerBody;
+
+      try {
+        const parsedBody = JSON.parse(providerBody) as {
+          error?: { message?: string; status?: string };
+        };
+        providerMessage =
+          parsedBody.error?.message ||
+          parsedBody.error?.status ||
+          providerBody;
+      } catch {
+        // Keep the raw response body for diagnostics.
+      }
+
+      // Never log the API key or the submitted image/base64 payload.
+      this.logger.error(
+        `Gemini API returned HTTP ${response.status} ${response.statusText}: ${providerMessage.slice(0, 1000)}`,
+      );
+
       if (response.status === 429) {
         throw new ServiceUnavailableException(
           'The AI service is busy. Please try again later.',
         );
       }
 
+      if (response.status === 400) {
+        throw new BadRequestException(
+          'Gemini rejected the image or identification request. Check the backend log for details.',
+        );
+      }
+
       throw new BadGatewayException(
-        'The AI identification service returned an error.',
+        `The AI identification service returned an error (HTTP ${response.status}). Check the backend log for details.`,
       );
     }
 

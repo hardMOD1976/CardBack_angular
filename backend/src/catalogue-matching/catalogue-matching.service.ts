@@ -61,6 +61,9 @@ export class CatalogueMatchingService {
         })
         .slice(0, 10);
 
+      const exactCandidateCount = ranked.filter((item) => item.exact).length;
+      const hasUnambiguousExactMatch = exactCandidateCount === 1;
+
       const releaseIds = ranked.map(({ candidate }) => candidate.id);
       const owned = releaseIds.length
         ? await this.prisma.ownedFigure.findMany({
@@ -85,7 +88,7 @@ export class CatalogueMatchingService {
         barcode: candidate.barcode,
         imageUrl: candidate.imageUrl,
         owned: ownedIds.has(candidate.id),
-        exactMatch: exact,
+        exactMatch: exact && hasUnambiguousExactMatch,
         matchedAttributes,
         variant: {
           id: candidate.variant.id,

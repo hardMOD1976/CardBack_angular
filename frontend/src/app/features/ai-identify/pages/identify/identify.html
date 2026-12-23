@@ -146,9 +146,16 @@
     }
 
     @if (loading()) {
-      <p class="loading-message" role="status">
-        Analysing the figure and its visual details…
-      </p>
+      <div class="processing-status" role="status">
+        <cb-spinner />
+        <span>
+          @if (matching()) {
+            Checking Cardback catalogue and your collection…
+          } @else {
+            Analysing the figure and its visual details…
+          }
+        </span>
+      </div>
     }
 
     @if (disclaimer()) {

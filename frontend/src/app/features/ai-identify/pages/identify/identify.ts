@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
   AiIdentifyService,
+  CatalogueMatchResult,
   FigureIdentificationMatch,
 } from '../../services/ai-identify.service';
 
@@ -48,6 +49,9 @@ export class Identify implements OnDestroy {
   readonly file = signal<File | null>(null);
   readonly previewUrl = signal<string | null>(null);
   readonly matches = signal<FigureIdentificationMatch[]>([]);
+  readonly catalogueResults = signal<CatalogueMatchResult[]>([]);
+  readonly matching = signal(false);
+  readonly matchingError = signal('');
 
   readonly disclaimer = signal('');
   readonly loading = signal(false);
@@ -78,6 +82,8 @@ export class Identify implements OnDestroy {
     this.error.set('');
     this.cameraError.set('');
     this.matches.set([]);
+    this.catalogueResults.set([]);
+    this.matchingError.set('');
     this.disclaimer.set('');
 
     // No mantenim una imatge anterior si la nova selecció és invàlida.
@@ -329,6 +335,8 @@ export class Identify implements OnDestroy {
     this.loading.set(true);
     this.error.set('');
     this.matches.set([]);
+    this.catalogueResults.set([]);
+    this.matchingError.set('');
     this.disclaimer.set('');
 
     const reader = new FileReader();
@@ -387,7 +395,30 @@ export class Identify implements OnDestroy {
                 'AI suggestions are not verified catalogue records.',
             );
 
-            this.loading.set(false);
+            if (!result.matches?.length) {
+              this.loading.set(false);
+              return;
+            }
+
+            this.matching.set(true);
+            this.service
+              .matchCatalogue(result.matches.slice(0, 5))
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({
+                next: (catalogueResult) => {
+                  this.catalogueResults.set(catalogueResult.results ?? []);
+                  this.matching.set(false);
+                  this.loading.set(false);
+                },
+                error: (failure: HttpErrorResponse) => {
+                  this.matchingError.set(
+                    failure.error?.message ||
+                      'The Cardback catalogue could not be checked.',
+                  );
+                  this.matching.set(false);
+                  this.loading.set(false);
+                },
+              });
           },
           error: (failure: HttpErrorResponse) => {
             this.error.set(
@@ -413,6 +444,9 @@ export class Identify implements OnDestroy {
 
     this.file.set(null);
     this.matches.set([]);
+    this.catalogueResults.set([]);
+    this.matching.set(false);
+    this.matchingError.set('');
     this.disclaimer.set('');
     this.error.set('');
     this.cameraError.set('');

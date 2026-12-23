@@ -42,7 +42,12 @@ export class CatalogueMatchingService {
   constructor(private readonly prisma: PrismaService) {}
 
   async match(userId: string, matches: CatalogueIdentificationDto[]) {
-    const results = [];
+    const results: Array<{
+      identification: CatalogueIdentificationDto;
+      status: 'exact' | 'possible' | 'partial' | 'no-match';
+      candidates: Array<Record<string, unknown>>;
+      figureCandidates: Array<Record<string, unknown>>;
+    }> = [];
 
     for (const identification of matches) {
       const [candidates, figureCandidates] = await Promise.all([

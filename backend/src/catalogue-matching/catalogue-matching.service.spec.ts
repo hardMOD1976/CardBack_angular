@@ -92,6 +92,36 @@ describe('CatalogueMatchingService', () => {
     expect(response.results[0].candidates[0].exactMatch).toBe(false);
   });
 
+
+  it('reports a partial match when the figure exists but no Product Release is found', async () => {
+    prisma.productRelease.findMany.mockResolvedValue([]);
+    prisma.figure.findMany.mockResolvedValue([{
+      id: 'figure-1',
+      name: 'Boba Fett (Animated Debut)',
+      code: null,
+      imageUrl: null,
+      character: candidate.variant.figure.character,
+      line: candidate.variant.figure.line,
+      variants: [{
+        id: 'variant-1',
+        name: 'Animated Debut',
+        description: null,
+        productReleases: [],
+      }],
+    }]);
+
+    const response = await service.match('user-1', [{
+      characterName: 'Boba Fett',
+      figureName: 'Boba Fett (Animated Debut)',
+      productReleaseName: 'Unknown release',
+    }]);
+
+    expect(response.results[0].status).toBe('partial');
+    expect(response.results[0].candidates).toHaveLength(0);
+    expect(response.results[0].figureCandidates).toHaveLength(1);
+    expect(response.results[0].figureCandidates[0].variants[0].productReleases).toHaveLength(0);
+  });
+
   it('returns no-match when there are no active catalogue candidates', async () => {
     prisma.productRelease.findMany.mockResolvedValue([]);
 

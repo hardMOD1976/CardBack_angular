@@ -243,8 +243,8 @@ export class CatalogueMatchingService {
     const releaseYear = candidate.releaseDate?.getUTCFullYear() ?? null;
     const yearMatches =
       identification.approximateYear == null ||
-      releaseYear == null ||
-      identification.approximateYear === releaseYear;
+      (releaseYear !== null &&
+        Math.abs(identification.approximateYear - releaseYear) <= 1);
 
     const packagingMatches =
       !this.clean(identification.packagingType) ||

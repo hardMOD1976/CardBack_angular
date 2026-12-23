@@ -45,7 +45,10 @@ export class CatalogueMatchingService {
     const results = [];
 
     for (const identification of matches) {
-      const candidates = await this.findCandidates(identification);
+      const [candidates, figureCandidates] = await Promise.all([
+        this.findCandidates(identification),
+        this.findFigureCandidates(identification),
+      ]);
       const ranked = candidates
         .map((candidate) => ({
           candidate,
@@ -113,8 +116,11 @@ export class CatalogueMatchingService {
           ? 'exact'
           : candidateResults.length
             ? 'possible'
-            : 'no-match',
+            : figureCandidates.length
+              ? 'partial'
+              : 'no-match',
         candidates: candidateResults,
+        figureCandidates,
       });
     }
 
@@ -216,6 +222,93 @@ export class CatalogueMatchingService {
       orderBy: { name: 'asc' },
       take: 100,
     }) as Promise<CatalogueCandidate[]>;
+  }
+
+
+  private async findFigureCandidates(
+    identification: CatalogueIdentificationDto,
+  ) {
+    const anchors: Prisma.FigureWhereInput[] = [];
+    const figureName = this.clean(identification.figureName);
+    const characterName = this.clean(identification.characterName);
+
+    if (figureName) {
+      anchors.push({ name: { contains: figureName, mode: 'insensitive' } });
+    }
+    if (characterName) {
+      anchors.push({
+        character: {
+          name: { contains: characterName, mode: 'insensitive' },
+        },
+      });
+    }
+    if (!anchors.length) return [];
+
+    const figures = await this.prisma.figure.findMany({
+      where: {
+        deletedAt: null,
+        OR: anchors,
+        character: {
+          deletedAt: null,
+          franchise: { deletedAt: null },
+        },
+        line: {
+          deletedAt: null,
+          manufacturer: { deletedAt: null },
+          franchise: { deletedAt: null },
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        imageUrl: true,
+        character: {
+          select: {
+            id: true,
+            name: true,
+            franchise: { select: { id: true, name: true } },
+          },
+        },
+        line: {
+          select: {
+            id: true,
+            name: true,
+            manufacturer: { select: { id: true, name: true } },
+            franchise: { select: { id: true, name: true } },
+          },
+        },
+        variants: {
+          where: { deletedAt: null },
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            productReleases: {
+              where: { deletedAt: null },
+              select: { id: true, name: true },
+            },
+          },
+        },
+      },
+      orderBy: { name: 'asc' },
+      take: 20,
+    });
+
+    return figures.map((figure) => ({
+      id: figure.id,
+      name: figure.name,
+      code: figure.code,
+      imageUrl: figure.imageUrl,
+      character: figure.character,
+      line: figure.line,
+      variants: figure.variants.map((variant) => ({
+        id: variant.id,
+        name: variant.name,
+        description: variant.description,
+        productReleases: variant.productReleases,
+      })),
+    }));
   }
 
   private isExactReleaseMatch(

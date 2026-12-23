@@ -240,10 +240,32 @@ export class CatalogueMatchingService {
       return false;
     }
 
-    return required.every(([expected, actual]) => {
-      const normalized = this.clean(expected);
-      return !normalized || normalized === this.clean(actual);
-    });
+    const releaseYear = candidate.releaseDate?.getUTCFullYear() ?? null;
+    const yearMatches =
+      identification.approximateYear == null ||
+      releaseYear == null ||
+      identification.approximateYear === releaseYear;
+
+    const packagingMatches =
+      !this.clean(identification.packagingType) ||
+      this.clean(identification.packagingType) ===
+        this.clean(candidate.packagingType);
+
+    const variantText =
+      candidate.variant.description ?? candidate.variant.name;
+    const variantMatches =
+      !this.clean(identification.variantDescription) ||
+      this.clean(identification.variantDescription) === this.clean(variantText);
+
+    return (
+      yearMatches &&
+      packagingMatches &&
+      variantMatches &&
+      required.every(([expected, actual]) => {
+        const normalized = this.clean(expected);
+        return !normalized || normalized === this.clean(actual);
+      })
+    );
   }
 
   private getMatchedAttributes(

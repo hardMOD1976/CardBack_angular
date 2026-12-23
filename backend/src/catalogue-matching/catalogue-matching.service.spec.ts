@@ -44,6 +44,7 @@ describe('CatalogueMatchingService', () => {
   beforeEach(() => {
     prisma = {
       productRelease: { findMany: jest.fn().mockResolvedValue([candidate]) },
+      figure: { findMany: jest.fn().mockResolvedValue([]) },
       ownedFigure: {
         findMany: jest.fn().mockResolvedValue([{ productReleaseId: 'release-1' }]),
       },
